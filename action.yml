@@ -1,0 +1,85 @@
+name: 'Quidli Connect PR Payout'
+description: 'Automatically pay merged GitHub PR authors (humans or coding agents) in any token across 12 chains via Quidli Connect.'
+branding:
+  icon: 'send'
+  color: 'blue'
+
+inputs:
+  quidli-api-key:
+    description: 'Scoped Quidli Connect API key (store in GitHub Actions secrets).'
+    required: true
+  chain-id:
+    description: 'Target Connect chain ID (for example 8453 for Base, 1399811149 for Solana, 42161 for Arbitrum).'
+    required: true
+  token-contract:
+    description: 'ERC-20 contract address or Solana SPL mint. Leave empty for the chain native token.'
+    required: false
+    default: ''
+  token-decimals:
+    description: 'Token decimals for converting the label amount to smallest units (e.g. 6 for USDC, 18 for ETH, 9 for SOL).'
+    required: false
+    default: '6'
+  token-symbol:
+    description: 'Token symbol shown in logs and the PR receipt comment (e.g. USDC, ETH, SOL).'
+    required: false
+    default: 'tokens'
+  label-prefix:
+    description: 'PR label prefix that sets the payout amount (for example "payout:" matches "payout:5" or "payout:0.01").'
+    required: false
+    default: 'payout:'
+  check-linked-issues:
+    description: 'When "true", also check payout labels on issues referenced with Fixes/Closes/Resolves #N if the PR has no payout label.'
+    required: false
+    default: 'false'
+  max-payout:
+    description: 'Optional local safety cap in human token units (in addition to your Connect API key Limits).'
+    required: false
+    default: ''
+  skip-bots:
+    description: 'When "true", skip GitHub [bot] accounts such as dependabot[bot].'
+    required: false
+    default: 'true'
+  allow-self-merge:
+    description: 'When "false", skip payouts if the PR author also merged the PR.'
+    required: false
+    default: 'true'
+  comment:
+    description: 'When "true", post a receipt comment on the merged PR.'
+    required: false
+    default: 'true'
+  dry-run:
+    description: 'When "true", validate inputs and log the payout payload without sending funds.'
+    required: false
+    default: 'false'
+  api-base-url:
+    description: 'Quidli Connect API base URL.'
+    required: false
+    default: 'https://api.connect.quid.li'
+  github-token:
+    description: 'GitHub token used to post the receipt comment (and read linked issue labels when enabled).'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  paid:
+    description: '"true" if a payout succeeded (or already succeeded for this PR), otherwise "false".'
+  status:
+    description: 'Outcome status (paid, already_paid, skipped, dry_run).'
+  amount:
+    description: 'Human-readable payout amount parsed from the label.'
+  amount-in-wei:
+    description: 'Smallest-unit integer string sent to Quidli Connect.'
+  recipient-login:
+    description: 'GitHub username of the PR author.'
+  recipient-id:
+    description: 'Numeric GitHub user ID of the PR author.'
+  tx-hash:
+    description: 'Onchain transaction hash or signature returned by Quidli Connect.'
+  explorer-url:
+    description: 'Block explorer transaction URL when known for the chain.'
+  idempotency-key:
+    description: 'Deterministic UUIDv5 idempotency key derived from repository and PR number.'
+
+runs:
+  using: 'node20'
+  main: 'src/index.mjs'

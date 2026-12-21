@@ -1,0 +1,14 @@
+{
+  "name": "connect-payout-action",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub Action to pay merged PR authors (humans or coding agents) via Quidli Connect.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
