@@ -2,7 +2,7 @@
 
 Automatically pay merged GitHub PR authors (humans or coding agents) in any token across 12 chains through [Quidli Connect](https://connect.quidli.xyz).
 
-- **Zero contributor setup:** Contributors never paste a wallet address or sign up in advance. Connect resolves their GitHub account ID (`pr.user.id`) to a wallet; they sign in with GitHub at [connect.quidli.xyz](https://connect.quidli.xyz) to claim.
+- **Zero contributor setup:** Contributors never paste a wallet address or sign up in advance. Connect resolves their GitHub account ID (`pr.user.id`) to a wallet; they sign in with GitHub at [wallet.quidli.xyz](https://wallet.quidli.xyz) (our free companion interface) to view or move funds, or manage wallet routing and keys at [connect.quidli.xyz](https://connect.quidli.xyz).
 - **No private keys in CI secrets:** Uses a scoped Quidli Connect API key backed by your Agent wallet, onchain rules, and rolling **Limits**.
 - **Exact-once by default:** Derives a deterministic UUIDv5 `idempotencyKey` from `owner/repo#pr_number`, so re-running a workflow cannot double-pay a PR.
 - **Any token across 12 chains:** Supports native tokens, ERC-20, and SPL tokens across EVM chains and Solana.

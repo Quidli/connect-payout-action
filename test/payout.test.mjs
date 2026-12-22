@@ -105,5 +105,6 @@ test('formatReceiptComment formats explorer links cleanly', () => {
   });
   assert.match(comment, /Paid @octocat \*\*0\.01 USDC\*\* on Base \(8453\)/);
   assert.match(comment, /https:\/\/basescan\.org\/tx\/0x1234567890abcdef/);
+  assert.match(comment, /wallet\.quidli\.xyz/);
   assert.match(comment, /connect\.quidli\.xyz/);
 });
