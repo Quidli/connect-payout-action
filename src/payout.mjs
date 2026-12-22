@@ -128,7 +128,7 @@ export function formatReceiptComment({ login, amount, symbol, chainId, txHash, a
     heading,
     '',
     `- **Receipt:** ${receiptPart}`,
-    '- **Claim:** Sign in with GitHub at [connect.quidli.xyz](https://connect.quidli.xyz) to access your wallet.',
+    '- **Access funds:** Sign in with GitHub at [wallet.quidli.xyz](https://wallet.quidli.xyz) to view or move funds, or manage wallet settings at [connect.quidli.xyz](https://connect.quidli.xyz).',
   ].join('\n');
 }
 
