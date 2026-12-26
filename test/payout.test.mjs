@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildPrDropMemo,
   decimalToSmallestUnits,
   deterministicUuid,
   executeConnectDrop,
@@ -8,6 +9,7 @@ import {
   extractPayoutAmount,
   formatReceiptComment,
   getExplorerTxUrl,
+  normalizeDropReferenceUrl,
 } from '../src/payout.mjs';
 
 test('deterministicUuid produces stable RFC 4122 v5 UUIDs', () => {
@@ -58,6 +60,8 @@ test('executeConnectDrop sends github numeric id and retries 202 processing', as
     amountInWei: '10000',
     githubUserId: '12345',
     idempotencyKey: deterministicUuid('test#1'),
+    memo: buildPrDropMemo(42, 'Fix retry backoff', 'Quidli/connect-payout-action'),
+    referenceUrl: 'https://github.com/Quidli/connect-payout-action/pull/42',
     retryDelayMs: 1,
     fetchImpl: async (url, init) => {
       calls.push({ url, init });
@@ -70,7 +74,17 @@ test('executeConnectDrop sends github numeric id and retries 202 processing', as
   assert.equal(calls.length, 2);
   const body = JSON.parse(calls[0].init.body);
   assert.deepEqual(body.recipients, [{ type: 'github', id: '12345' }]);
+  assert.equal(body.memo, 'Quidli/connect-payout-action#42: Fix retry backoff');
+  assert.equal(body.referenceUrl, 'https://github.com/Quidli/connect-payout-action/pull/42');
   assert.equal(body.idempotencyKey, JSON.parse(calls[1].init.body).idempotencyKey);
+});
+
+test('buildPrDropMemo truncates long titles and normalizeDropReferenceUrl filters unsafe URLs', () => {
+  const longMemo = buildPrDropMemo(7, 'x'.repeat(300), 'org/repo');
+  assert.equal(longMemo.length, 280);
+  assert.ok(longMemo.endsWith('...'));
+  assert.equal(normalizeDropReferenceUrl('https://github.com/org/repo/pull/7'), 'https://github.com/org/repo/pull/7');
+  assert.equal(normalizeDropReferenceUrl('javascript:alert(1)'), null);
 });
 
 test('executeConnectDrop treats 409 completed as already_paid', async () => {
