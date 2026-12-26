@@ -132,6 +132,29 @@ export function formatReceiptComment({ login, amount, symbol, chainId, txHash, a
   ].join('\n');
 }
 
+const MAX_DROP_MEMO_LENGTH = 280;
+const MAX_DROP_REFERENCE_URL_LENGTH = 512;
+
+export function buildPrDropMemo(prNumber, prTitle, repoFullName = '') {
+  const prefix = repoFullName ? `${repoFullName}#${prNumber}` : `PR #${prNumber}`;
+  const cleanTitle = String(prTitle ?? '').replace(/\s+/g, ' ').trim();
+  const full = cleanTitle ? `${prefix}: ${cleanTitle}` : prefix;
+  if (full.length <= MAX_DROP_MEMO_LENGTH) return full;
+  return `${full.slice(0, MAX_DROP_MEMO_LENGTH - 3)}...`;
+}
+
+export function normalizeDropReferenceUrl(url) {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > MAX_DROP_REFERENCE_URL_LENGTH || !/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Calls POST /drop on Quidli Connect with automatic retry on 202 (processing, e.g.
  * cold-start wallet provisioning) reusing the exact same idempotencyKey.
@@ -144,6 +167,8 @@ export async function executeConnectDrop({
   amountInWei,
   githubUserId,
   idempotencyKey,
+  memo = null,
+  referenceUrl = null,
   fetchImpl = fetch,
   maxProcessingRetries = 5,
   retryDelayMs = 4000,
@@ -156,6 +181,10 @@ export async function executeConnectDrop({
     amountInWeiPerRecipient: amountInWei,
     recipients: [{ type: 'github', id: String(githubUserId) }],
   };
+  const cleanMemo = typeof memo === 'string' ? memo.trim().slice(0, MAX_DROP_MEMO_LENGTH) : '';
+  if (cleanMemo) payload.memo = cleanMemo;
+  const cleanReferenceUrl = normalizeDropReferenceUrl(referenceUrl);
+  if (cleanReferenceUrl) payload.referenceUrl = cleanReferenceUrl;
 
   for (let attempt = 0; attempt <= maxProcessingRetries; attempt++) {
     const res = await fetchImpl(endpoint, {
