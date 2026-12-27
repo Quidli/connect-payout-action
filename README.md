@@ -11,7 +11,7 @@ Automatically pay merged GitHub PR authors (humans or coding agents) in any toke
 
 1. Create a scoped Connect API key with **Limits** at [connect.quidli.xyz/developers](https://connect.quidli.xyz/developers), turn on **Payments**, and fund your Agent wallet at [connect.quidli.xyz/agents](https://connect.quidli.xyz/agents).
 2. Add the key as a repository secret named `QUIDLI_CONNECT_API_KEY`.
-3. *(Public repositories only)* Allow `pull_request_target` in **Settings -> Actions -> General -> Event policies**. GitHub blocks `pull_request_target` on public repos by default, which otherwise causes a `startup_failure`.
+3. *(Public repositories only)* In **Settings -> Actions -> Policies**, create an active workflow execution policy that targets `.github/workflows/pr-payout.yml` and allows the `pull_request_target` event under **Restrict events**. GitHub blocks `pull_request_target` on public repos by default, which otherwise causes a `startup_failure`.
 4. Add `.github/workflows/pr-payout.yml`:
 
 ```yaml
