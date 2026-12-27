@@ -5,6 +5,7 @@ on:
     types: [closed]
 
 permissions:
+  contents: read
   pull-requests: write
   issues: read
 
@@ -14,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Default checkout checks out base branch (main), never untrusted fork code.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./
         with:
           quidli-api-key: ${{ secrets.QUIDLI_CONNECT_API_KEY }}

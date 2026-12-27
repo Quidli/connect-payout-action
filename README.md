@@ -11,7 +11,8 @@ Automatically pay merged GitHub PR authors (humans or coding agents) in any toke
 
 1. Create a scoped Connect API key with **Limits** at [connect.quidli.xyz/developers](https://connect.quidli.xyz/developers), turn on **Payments**, and fund your Agent wallet at [connect.quidli.xyz/agents](https://connect.quidli.xyz/agents).
 2. Add the key as a repository secret named `QUIDLI_CONNECT_API_KEY`.
-3. Add `.github/workflows/pr-payout.yml`:
+3. *(Public repositories only)* In **Settings -> Actions -> Policies**, create an active workflow execution policy that targets `.github/workflows/pr-payout.yml` and allows the `pull_request_target` event under **Restrict events**. GitHub blocks `pull_request_target` on public repos by default, which otherwise causes a `startup_failure`.
+4. Add `.github/workflows/pr-payout.yml`:
 
 ```yaml
 name: PR Payout
@@ -39,9 +40,9 @@ jobs:
           max-payout: '50'
 ```
 
-> **Why `pull_request_target`?** External contributors and coding agents open PRs from forks. Standard `pull_request` does not pass repository secrets to fork workflows, whereas `pull_request_target` runs the workflow from your default branch (never executing untrusted fork code) and only runs the job after a maintainer merges the PR.
+> **Why `pull_request_target`?** External contributors and coding agents open PRs from forks. Standard `pull_request` does not pass repository secrets to fork workflows, whereas `pull_request_target` runs the workflow from your default branch (never executing untrusted fork code) and only runs the job after a maintainer merges the PR. If you only pay same-repo PRs (no forks), you can use `pull_request` (`types: [closed]`) instead without changing Actions event policies.
 
-4. Label a pull request `payout:10` (or `payout:0.01`) and merge it. The Action pays the PR author and comments the onchain receipt on the PR.
+5. Label a pull request `payout:10` (or `payout:0.01`) and merge it. The Action pays the PR author and comments the onchain receipt on the PR.
 
 ## Inputs
 
