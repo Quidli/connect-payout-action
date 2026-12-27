@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {
+  buildPrDropMemo,
   decimalToSmallestUnits,
   deterministicUuid,
   executeConnectDrop,
@@ -7,6 +8,7 @@ import {
   extractPayoutAmount,
   formatReceiptComment,
   getExplorerTxUrl,
+  normalizeDropReferenceUrl,
 } from './payout.mjs';
 
 function getInput(name, fallback = '') {
@@ -173,6 +175,9 @@ async function main() {
     `Sending ${payoutMatch.amount} ${tokenSymbol} (${amountInWei} base units) on chain ${chainId} to @${authorLogin} (github id ${authorId})...`,
   );
 
+  const memo = buildPrDropMemo(prNumber, pr.title, repoFullName);
+  const referenceUrl = normalizeDropReferenceUrl(pr.html_url);
+
   const result = await executeConnectDrop({
     apiBaseUrl,
     apiKey,
@@ -181,6 +186,8 @@ async function main() {
     amountInWei,
     githubUserId: String(authorId),
     idempotencyKey,
+    memo,
+    referenceUrl,
   });
 
   const explorerUrl = getExplorerTxUrl(chainId, result.txHash);
