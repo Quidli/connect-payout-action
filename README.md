@@ -49,7 +49,7 @@ jobs:
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
 | `quidli-api-key` | Yes | | Scoped Quidli Connect API key |
-| `chain-id` | Yes | | Target Connect chain ID (`8453` Base, `1399811149` Solana, `42161` Arbitrum, `10` OP Mainnet, `137` Polygon, `1` Ethereum, `43114` Avalanche, `480` World Chain, `42220` Celo, `143` Monad, `5042` Arc, etc.) |
+| `chain-id` | Yes | | Target Connect chain ID (`8453` Base, `1399811149` Solana, `42161` Arbitrum, `10` OP Mainnet, `137` Polygon, `1` Ethereum, `43114` Avalanche, `480` World Chain, `4663` Robinhood Chain, `42220` Celo, `143` Monad, `5042` Arc) |
 | `token-contract` | No | `""` | ERC-20 contract address or Solana SPL mint. Leave empty for native token (ETH, SOL, POL, AVAX, etc.) |
 | `token-decimals` | No | `6` | Token decimals used to convert label amounts to smallest units |
 | `token-symbol` | No | `tokens` | Display symbol in logs and PR comments |
@@ -65,7 +65,9 @@ jobs:
 
 ## Outputs
 
-`paid`, `status`, `amount`, `amount-in-wei`, `recipient-login`, `recipient-id`, `tx-hash`, `explorer-url`, `idempotency-key`.
+`paid`, `status`, `drop-id`, `amount`, `amount-in-wei`, `recipient-login`, `recipient-id`, `tx-hash`, `explorer-url`, `idempotency-key`.
+
+When an API key has an auto-approve threshold (`autoApproveMax`) and the PR payout exceeds it, the Action exits cleanly with `paid=false`, `status=awaiting_approval`, and `drop-id`, and comments a link to [connect.quidli.xyz/agents#approvals](https://connect.quidli.xyz/agents#approvals) for a maintainer or Approver to review.
 
 ## License
 
