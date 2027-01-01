@@ -64,7 +64,9 @@ outputs:
   paid:
     description: '"true" if a payout succeeded (or already succeeded for this PR), otherwise "false".'
   status:
-    description: 'Outcome status (paid, already_paid, skipped, dry_run).'
+    description: 'Outcome status (paid, already_paid, awaiting_approval, skipped, dry_run).'
+  drop-id:
+    description: 'Quidli Connect payout UUID when returned (for example when awaiting_approval).'
   amount:
     description: 'Human-readable payout amount parsed from the label.'
   amount-in-wei:

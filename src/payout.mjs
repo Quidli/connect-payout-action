@@ -9,6 +9,7 @@ export const CHAIN_EXPLORERS = {
   137: { name: 'Polygon', txUrl: (hash) => `https://polygonscan.com/tx/${hash}` },
   143: { name: 'Monad', txUrl: (hash) => `https://monadexplorer.com/tx/${hash}` },
   480: { name: 'World Chain', txUrl: (hash) => `https://worldscan.org/tx/${hash}` },
+  4663: { name: 'Robinhood Chain', txUrl: (hash) => `https://robinhoodchain.blockscout.com/tx/${hash}` },
   5042: { name: 'Arc', txUrl: (hash) => `https://arcscan.app/tx/${hash}` },
   8453: { name: 'Base', txUrl: (hash) => `https://basescan.org/tx/${hash}` },
   42161: { name: 'Arbitrum', txUrl: (hash) => `https://arbiscan.io/tx/${hash}` },
@@ -132,6 +133,41 @@ export function formatReceiptComment({ login, amount, symbol, chainId, txHash, a
   ].join('\n');
 }
 
+export function formatPendingApprovalComment({
+  login,
+  amount,
+  symbol,
+  chainId,
+  dropId = null,
+  approvalUrl = 'https://connect.quidli.xyz/agents#approvals',
+}) {
+  const chainLabel = getChainLabel(chainId);
+  const lines = [
+    `Payout for @${login} (**${amount} ${symbol}** on ${chainLabel}) is awaiting maintainer approval in [Quidli Connect](${approvalUrl}).`,
+    '',
+  ];
+  if (dropId) {
+    lines.push(`- **Payout ID:** \`${dropId}\``);
+  }
+  lines.push(
+    `- **Review & approve:** [Open pending approvals](${approvalUrl})`,
+    '- **Once approved:** Sign in with GitHub at [wallet.quidli.xyz](https://wallet.quidli.xyz) to view or move funds, or manage wallet settings at [connect.quidli.xyz](https://connect.quidli.xyz).',
+  );
+  return lines.join('\n');
+}
+
+export function parseConflictStatus(body) {
+  const direct = typeof body?.status === 'string' ? body.status.trim().toLowerCase() : '';
+  if (direct) return direct;
+
+  const rawMessage = Array.isArray(body?.message) ? body.message.join(' ') : body?.message;
+  if (typeof rawMessage === 'string') {
+    const match = rawMessage.match(/\(status:\s*([a-z_]+)\)/i);
+    if (match) return match[1].toLowerCase();
+  }
+  return '';
+}
+
 const MAX_DROP_MEMO_LENGTH = 280;
 const MAX_DROP_REFERENCE_URL_LENGTH = 512;
 
@@ -206,10 +242,21 @@ export async function executeConnectDrop({
 
     if (res.status === 200 || res.status === 201) {
       const txHash = body?.transferHash ?? body?.txHash ?? body?.signature ?? null;
-      return { status: 'paid', txHash, body, httpStatus: res.status };
+      return { status: 'paid', dropId: body?.id ?? null, txHash, body, httpStatus: res.status };
     }
 
-    if (res.status === 202 || body?.status === 'processing') {
+    const responseStatus = typeof body?.status === 'string' ? body.status.trim().toLowerCase() : '';
+    if (res.status === 202 && responseStatus === 'awaiting_approval') {
+      return {
+        status: 'awaiting_approval',
+        dropId: body?.id ?? null,
+        txHash: null,
+        body,
+        httpStatus: 202,
+      };
+    }
+
+    if (res.status === 202 || responseStatus === 'processing') {
       if (attempt < maxProcessingRetries) {
         await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
         continue;
@@ -221,9 +268,23 @@ export async function executeConnectDrop({
 
     if (res.status === 409) {
       const txHash = body?.transferHash ?? body?.txHash ?? body?.signature ?? null;
-      const recordedStatus = String(body?.status ?? '').toLowerCase();
-      if (!recordedStatus || recordedStatus === 'success' || recordedStatus === 'completed') {
-        return { status: 'already_paid', txHash, body, httpStatus: 409 };
+      const recordedStatus = parseConflictStatus(body);
+      if (recordedStatus === 'awaiting_approval') {
+        return {
+          status: 'awaiting_approval',
+          dropId: body?.id ?? null,
+          txHash: null,
+          body,
+          httpStatus: 409,
+        };
+      }
+      if (
+        recordedStatus === 'success' ||
+        recordedStatus === 'completed' ||
+        recordedStatus === 'partial_success' ||
+        (!recordedStatus && Boolean(txHash))
+      ) {
+        return { status: 'already_paid', dropId: body?.id ?? null, txHash, body, httpStatus: 409 };
       }
       throw new Error(`Connect returned 409 for idempotencyKey=${idempotencyKey}: ${JSON.stringify(body)}`);
     }

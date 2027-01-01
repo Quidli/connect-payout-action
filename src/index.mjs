@@ -6,6 +6,7 @@ import {
   executeConnectDrop,
   extractLinkedIssueNumbers,
   extractPayoutAmount,
+  formatPendingApprovalComment,
   formatReceiptComment,
   getExplorerTxUrl,
   normalizeDropReferenceUrl,
@@ -190,9 +191,34 @@ async function main() {
     referenceUrl,
   });
 
+  if (result.status === 'awaiting_approval') {
+    setOutput('paid', 'false');
+    setOutput('status', 'awaiting_approval');
+    setOutput('drop-id', result.dropId ?? '');
+    setOutput('tx-hash', '');
+    setOutput('explorer-url', '');
+
+    console.log(
+      `Payout queued for approval${result.dropId ? ` (id=${result.dropId})` : ''}: review at https://connect.quidli.xyz/agents#approvals`,
+    );
+
+    if (shouldComment && owner && repo && githubToken) {
+      const body = formatPendingApprovalComment({
+        login: authorLogin,
+        amount: payoutMatch.amount,
+        symbol: tokenSymbol,
+        chainId,
+        dropId: result.dropId,
+      });
+      await postPrComment({ owner, repo, prNumber, githubToken, body });
+    }
+    return;
+  }
+
   const explorerUrl = getExplorerTxUrl(chainId, result.txHash);
   setOutput('paid', 'true');
   setOutput('status', result.status);
+  setOutput('drop-id', result.dropId ?? '');
   setOutput('tx-hash', result.txHash ?? '');
   setOutput('explorer-url', explorerUrl ?? '');
 
